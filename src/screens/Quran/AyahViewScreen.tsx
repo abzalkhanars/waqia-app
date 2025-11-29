@@ -26,7 +26,9 @@ export const AyahViewScreen: React.FC<Props> = ({ route }) => {
       <AppText weight="bold" size="xl">
         Surah {surahNumber} • Ayah {ayahNumber}
       </AppText>
-      <AppText style={{ marginTop: spacing.lg }}>{ayah.text}</AppText>
+      <AppText style={{ marginTop: spacing.lg, fontFamily: 'Amiri_400Regular', fontSize: 22 }}>
+        {ayah.text}
+      </AppText>
     </View>
   );
 };

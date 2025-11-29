@@ -26,9 +26,11 @@ export const JuzViewScreen: React.FC<Props> = ({ route }) => {
             <AppText weight="bold">
               {item.surah}:{item.ayah}
             </AppText>
-            <AppText style={{ marginLeft: spacing.md }}>{item.text}</AppText>
-          </View>
-        )}
+            <AppText style={{ marginLeft: spacing.md, fontFamily: 'Amiri_400Regular', fontSize: 20 }}>
+              {item.text}
+            </AppText>
+         </View>
+       )}
         style={{ marginTop: spacing.lg }}
       />
     </View>

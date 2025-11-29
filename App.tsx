@@ -10,6 +10,7 @@ import {
   SpaceGrotesk_500Medium,
   SpaceGrotesk_700Bold
 } from '@expo-google-fonts/space-grotesk';
+import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
 import { AppNavigator } from '@/navigation/AppNavigator';
 import { colors } from '@/theme';
 
@@ -19,7 +20,9 @@ export default function App() {
   const [fontsLoaded] = useFonts({
     SpaceGrotesk_400Regular,
     SpaceGrotesk_500Medium,
-    SpaceGrotesk_700Bold
+    SpaceGrotesk_700Bold,
+    Amiri_400Regular,
+    Amiri_700Bold
   });
 
   if (!fontsLoaded) {
