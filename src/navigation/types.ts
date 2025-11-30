@@ -13,7 +13,7 @@ export type TesterStackParamList = {
 
 export type QuranStackParamList = {
   QuranHome: undefined;
-  SurahView: { surahNumber: number };
+  SurahView: { surahNumber: number; initialAyah?: number; fromTester?: boolean };
   JuzView: { juzNumber: number };
   AyahView: { surahNumber: number; ayahNumber: number };
 };

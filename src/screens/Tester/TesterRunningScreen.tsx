@@ -1,97 +1,96 @@
-import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, TextInput, Alert } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { TesterStackParamList } from '@/navigation/types';
-import { AppText } from '@/components/AppText';
-import { AppButton } from '@/components/AppButton';
-import { colors, spacing } from '@/theme';
-import { useTesterStore } from '@/store/useTesterStore';
-import { useAuthStore } from '@/store/useAuthStore';
-import { logMistake } from '@/services/mistakes';
-import { incrementAnalytics } from '@/services/analytics';
+import React from "react";
+import { View, StyleSheet } from "react-native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
+import { TesterStackParamList } from "@/navigation/types";
+import { AppText } from "@/components/AppText";
+import { AppButton } from "@/components/AppButton";
+import { colors, spacing } from "@/theme";
+import { useTesterStore } from "@/store/useTesterStore";
 
-const MAX_QUESTIONS = 5;
-
-type Props = NativeStackScreenProps<TesterStackParamList, 'TesterRunning'>;
-
-const normalize = (text?: string) => text?.replace(/[^\w]/g, '').toLowerCase().trim();
+type Props = NativeStackScreenProps<TesterStackParamList, "TesterRunning">;
 
 export const TesterRunningScreen: React.FC<Props> = ({ navigation }) => {
   const tester = useTesterStore();
-  const { session } = useAuthStore();
-  const [answer, setAnswer] = useState('');
-  const [processing, setProcessing] = useState(false);
-
-  const expectedAyah = useMemo(() => {
-    if (!tester.currentAyah || !tester.pool?.length) return undefined;
-    const index = tester.pool.findIndex(
-      (ayah) => ayah.surah === tester.currentAyah?.surah && ayah.ayah === tester.currentAyah?.ayah
-    );
-    if (index === -1) return undefined;
-    return tester.pool[index + 1];
-  }, [tester.currentAyah, tester.pool]);
 
   const nextRandomAyah = () => {
     if (!tester.pool?.length) return;
     const random = tester.pool[Math.floor(Math.random() * tester.pool.length)];
     tester.setCurrentAyah(random);
-    setAnswer('');
   };
 
-  const handleSubmit = async () => {
-    if (!tester.currentAyah || !expectedAyah) {
-      Alert.alert('Range too short', 'Extend the range to include multiple ayat.');
-      return;
-    }
-    setProcessing(true);
-    const correct = normalize(answer) === normalize(expectedAyah.text);
-    const answersCount = tester.answers.length + 1;
-    tester.addAnswer({ ayah: tester.currentAyah, response: answer, correct });
-    await incrementAnalytics(session?.user?.id || '', 1, correct ? 0 : 1);
-    if (!correct && session?.user?.id) {
-      await logMistake({
-        user_id: session.user.id,
-        surah: tester.currentAyah.surahName || `Surah ${tester.currentAyah.surah}`,
-        ayah_number: tester.currentAyah.ayah,
-        ayah_text: tester.currentAyah.text
-      });
-    }
-    if (answersCount >= MAX_QUESTIONS) {
-      navigation.navigate('TesterResult');
-    } else {
-      nextRandomAyah();
-    }
-    setProcessing(false);
+  const handleOpenSurah = () => {
+    if (!tester.currentAyah) return;
+    const parentNav = navigation.getParent();
+    parentNav?.navigate(
+      "Quran" as never,
+      {
+        screen: "SurahView",
+        params: { surahNumber: tester.currentAyah.surah, initialAyah: tester.currentAyah.ayah, fromTester: true },
+      } as never
+    );
   };
 
   if (!tester.currentAyah) {
     return (
       <View style={styles.container}>
         <AppText>Configure the tester first.</AppText>
-        <AppButton label="Go to setup" onPress={() => navigation.navigate('TesterSetup')} style={{ marginTop: spacing.lg }} />
+        <AppButton
+          label="Go to setup"
+          onPress={() => navigation.navigate("TesterSetup")}
+          style={{ marginTop: spacing.lg }}
+        />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <AppText muted>Ayah prompt</AppText>
-      <AppText weight="bold" size="lg" style={{ marginTop: spacing.sm }}>
-        Surah {tester.currentAyah.surah} • Ayah {tester.currentAyah.ayah}
+      <LinearGradient colors={["#111d17", "#0b0f0e"]} style={styles.promptCard}>
+        <View style={styles.metaRow}>
+          <View style={styles.metaPill}>
+            <AppText size="sm" weight="bold">
+              Surah {tester.currentAyah.surah}
+            </AppText>
+          </View>
+          <View style={styles.metaPill}>
+            <AppText size="sm" weight="bold">
+              Ayah {tester.currentAyah.ayah}
+            </AppText>
+          </View>
+        </View>
+        <AppText muted size="sm">
+          Прочитайте и произнесите следующий аят
+        </AppText>
+        <AppText style={styles.ayahText}>{tester.currentAyah.text}</AppText>
+      </LinearGradient>
+      <AppText
+        muted
+        style={{ marginBottom: spacing.lg, marginTop: spacing.md }}
+      >
+        Сверьтесь с эталонным аятом или перескочите на новый.
       </AppText>
-      <AppText style={{ marginTop: spacing.md }}>{tester.currentAyah.text}</AppText>
-      <TextInput
-        value={answer}
-        onChangeText={setAnswer}
-        placeholder="Type the next ayah text"
-        placeholderTextColor={colors.textSecondary}
-        style={styles.input}
-        multiline
+      <View style={styles.buttonRow}>
+        <AppButton
+          label="Открыть аят"
+          onPress={handleOpenSurah}
+          style={{ flex: 1, marginRight: spacing.sm }}
+        />
+        <AppButton
+          label="Следующий аят"
+          onPress={nextRandomAyah}
+          variant="secondary"
+          style={{ flex: 1 }}
+        />
+      </View>
+      <AppButton
+        label="Прочитать"
+        variant="ghost"
+        onPress={() => {
+          // Placeholder for future mic-based validation
+        }}
+        style={{ marginTop: spacing.lg, borderColor: colors.border, borderWidth: 1 }}
       />
-      <AppButton label="Submit" onPress={handleSubmit} loading={processing} />
-      <AppText muted style={{ marginTop: spacing.md }}>
-        Remaining: {MAX_QUESTIONS - tester.answers.length}
-      </AppText>
     </View>
   );
 };
@@ -100,16 +99,37 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    padding: spacing.xl
+    padding: spacing.xl,
+    justifyContent: 'center'
   },
-  input: {
-    borderRadius: 14,
+  promptCard: {
+    borderRadius: 24,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
-    color: colors.textPrimary,
-    minHeight: 140,
-    marginVertical: spacing.lg,
-    backgroundColor: colors.card
-  }
+    marginTop: spacing.lg,
+  },
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
+  metaPill: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  ayahText: {
+    fontSize: 32,
+    marginTop: spacing.md,
+    lineHeight: 42,
+    textAlign: "right",
+  },
+  buttonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
 });

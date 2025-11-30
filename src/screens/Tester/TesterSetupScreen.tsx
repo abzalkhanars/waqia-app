@@ -1,29 +1,33 @@
-import React, { useMemo, useState } from 'react';
-import { View, StyleSheet, TextInput, Alert } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { TesterStackParamList } from '@/navigation/types';
-import { colors, spacing } from '@/theme';
-import { AppText } from '@/components/AppText';
-import { AppButton } from '@/components/AppButton';
-import { useTesterStore } from '@/store/useTesterStore';
-import { useQuran } from '@/hooks/useQuran';
-import { QuranAyah } from '@/types';
+import React, { useMemo, useState } from "react";
+import { View, StyleSheet, TextInput, Alert } from "react-native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { TesterStackParamList } from "@/navigation/types";
+import { colors, spacing } from "@/theme";
+import { AppText } from "@/components/AppText";
+import { AppButton } from "@/components/AppButton";
+import { useTesterStore } from "@/store/useTesterStore";
+import { useQuran } from "@/hooks/useQuran";
+import { QuranAyah } from "@/types";
 
 const sharedInputProps = {
   style: {
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     color: colors.textPrimary,
-    backgroundColor: colors.card,
+    backgroundColor: "#161e1a",
     marginBottom: spacing.md,
-    textAlign: 'center' as const
+    textAlign: "center" as const,
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
   },
-  keyboardType: 'number-pad' as const
+  keyboardType: "number-pad" as const,
 };
 
-type Props = NativeStackScreenProps<TesterStackParamList, 'TesterSetup'>;
+type Props = NativeStackScreenProps<TesterStackParamList, "TesterSetup">;
 
 export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
   const { ayat, chapters } = useQuran();
@@ -34,7 +38,7 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
   const [startJuz, setStartJuz] = useState(String(tester.startJuz));
   const [endJuz, setEndJuz] = useState(String(tester.endJuz));
 
-  const handleModeChange = (nextMode: 'surah' | 'juz') => {
+  const handleModeChange = (nextMode: "surah" | "juz") => {
     tester.setMode(nextMode);
     setMode(nextMode);
   };
@@ -45,7 +49,7 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   const buildPool = (): QuranAyah[] => {
-    if (mode === 'surah') {
+    if (mode === "surah") {
       const start = Number(startSurah);
       const end = Number(endSurah);
       tester.setSurahRange(start, end);
@@ -54,13 +58,15 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
     const start = Number(startJuz);
     const end = Number(endJuz);
     tester.setJuzRange(start, end);
-    return ayat.filter((ayah) => (ayah.juz ?? 0) >= start && (ayah.juz ?? 0) <= end);
+    return ayat.filter(
+      (ayah) => (ayah.juz ?? 0) >= start && (ayah.juz ?? 0) <= end
+    );
   };
 
   const handleBegin = () => {
     const pool = buildPool();
     if (pool.length === 0) {
-      return Alert.alert('No ayat', 'Adjust your range to include ayat.');
+      return Alert.alert("No ayat", "Adjust your range to include ayat.");
     }
     const sorted = pool.sort((a, b) => {
       if (a.surah === b.surah) return a.ayah - b.ayah;
@@ -69,27 +75,27 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
     tester.setPool(sorted);
     tester.resetAnswers();
     tester.setCurrentAyah(pool[Math.floor(Math.random() * pool.length)]);
-    navigation.navigate('TesterRunning');
+    navigation.navigate("TesterRunning");
   };
 
-  const rangeLabel = mode === 'surah' ? 'Surah #' : 'Juz #';
+  const rangeLabel = mode === "surah" ? "Surah #" : "Juz #";
 
   return (
     <View style={styles.container}>
-      <AppText weight="bold" size="xl" style={{ marginBottom: spacing.lg }}>
+      <AppText weight="bold" size="xl" style={styles.heading}>
         Configure Test Range
       </AppText>
       <View style={styles.segment}>
         <AppButton
           label="Surah"
-          onPress={() => handleModeChange('surah')}
-          variant={mode === 'surah' ? 'primary' : 'ghost'}
+          onPress={() => handleModeChange("surah")}
+          variant={mode === "surah" ? "primary" : "ghost"}
           style={styles.segmentButton}
         />
         <AppButton
           label="Juz"
-          onPress={() => handleModeChange('juz')}
-          variant={mode === 'juz' ? 'primary' : 'ghost'}
+          onPress={() => handleModeChange("juz")}
+          variant={mode === "juz" ? "primary" : "ghost"}
           style={styles.segmentButton}
         />
       </View>
@@ -97,8 +103,8 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
         {rangeLabel} Start
       </AppText>
       <TextInput
-        value={mode === 'surah' ? startSurah : startJuz}
-        onChangeText={mode === 'surah' ? setStartSurah : setStartJuz}
+        value={mode === "surah" ? startSurah : startJuz}
+        onChangeText={mode === "surah" ? setStartSurah : setStartJuz}
         placeholder="1"
         placeholderTextColor={colors.textSecondary}
         {...sharedInputProps}
@@ -107,31 +113,24 @@ export const TesterSetupScreen: React.FC<Props> = ({ navigation }) => {
         {rangeLabel} End
       </AppText>
       <TextInput
-        value={mode === 'surah' ? endSurah : endJuz}
-        onChangeText={mode === 'surah' ? setEndSurah : setEndJuz}
+        value={mode === "surah" ? endSurah : endJuz}
+        onChangeText={mode === "surah" ? setEndSurah : setEndJuz}
         placeholder="3"
         placeholderTextColor={colors.textSecondary}
         {...sharedInputProps}
       />
       <AppText muted style={{ marginBottom: spacing.xl }}>
-        {mode === 'surah'
-          ? 'Pick any two surah numbers between 1–114'
-          : 'Pick juz numbers between 1–30'}
+        {mode === "surah"
+          ? "Pick any two surah numbers between 1–114"
+          : "Pick juz numbers between 1–30"}
       </AppText>
       <AppButton label="Begin Test" onPress={handleBegin} />
-      <AppButton label="Profile" variant="secondary" onPress={() => navigation.navigate('ProfileOverview')} style={{ marginTop: spacing.md }} />
-      <AppText weight="bold" size="lg" style={{ marginVertical: spacing.xl }}>
-        Surahs Reference
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {filteredChapters.map((chapter) => (
-          <View key={chapter.number} style={styles.chip}>
-            <AppText size="xs" weight="bold">
-              {chapter.number}. {chapter.englishName || chapter.name}
-            </AppText>
-          </View>
-        ))}
-      </View>
+      <AppButton
+        label="Profile"
+        variant="secondary"
+        onPress={() => navigation.navigate("ProfileOverview")}
+        style={{ marginTop: spacing.md }}
+      />
     </View>
   );
 };
@@ -140,21 +139,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    padding: spacing.xl
+    padding: spacing.xl,
+    borderColor: colors.border,
+    justifyContent: "center",
+  },
+  heading: {
+    marginBottom: spacing.lg,
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
   segment: {
-    flexDirection: 'row',
-    marginBottom: spacing.xl
+    flexDirection: "row",
+    marginBottom: spacing.xl,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "#111812",
   },
   segmentButton: {
     flex: 1,
-    marginRight: spacing.sm
+    marginRight: spacing.sm,
   },
   chip: {
     padding: spacing.xs,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    margin: spacing.xs
-  }
+    margin: spacing.xs,
+  },
 });
